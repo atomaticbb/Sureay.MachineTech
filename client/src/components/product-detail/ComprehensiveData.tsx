@@ -27,6 +27,11 @@ export default function ComprehensiveData({ blade }: ComprehensiveDataProps) {
   if (dimensionTables?.length) {
     const renderTable = (table: (typeof dimensionTables)[number]) => (
       <>
+        {table.note && (
+          <p className="mb-4 max-w-4xl text-description text-slate-600">
+            {table.note}
+          </p>
+        )}
         <Table
           aria-label={table.title}
           pinFirstColumn
@@ -69,9 +74,6 @@ export default function ComprehensiveData({ blade }: ComprehensiveDataProps) {
             ))}
           </TableBody>
         </Table>
-        {table.note && (
-          <p className="mt-3 text-sm text-slate-600">{table.note}</p>
-        )}
       </>
     );
     return (

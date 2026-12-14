@@ -85,6 +85,11 @@ export default function BladeHero({ blade, heroSpecs, breadcrumbs }: BladeHeroPr
     detailHeroImages?.[clampedActiveImg]?.dimensions ??
     (activeSrc === blade.image ? blade.imageDimensions : undefined);
   const coverSrcSet = getWebpImageSrcSet(activeSrc, coverDimensions);
+  // The padded hero has 555px of desktop width and 296px of mobile height.
+  const mobileCoverWidth =
+    !detailLayout && coverDimensions
+      ? Math.ceil((296 * coverDimensions.width) / coverDimensions.height)
+      : undefined;
   const responsiveCover =
     detailLayout?.heroAlt &&
     activeSrc === blade.image &&
@@ -150,9 +155,11 @@ export default function BladeHero({ blade, heroSpecs, breadcrumbs }: BladeHeroPr
                 : undefined)
             }
             sizes={
-              coverSrcSet || responsiveCover
-                ? "(min-width: 1024px) 480px, 288px"
-                : undefined
+              mobileCoverWidth
+                ? `(min-width: 1024px) 555px, min(calc(100vw - 57px), ${mobileCoverWidth}px)`
+                : coverSrcSet || responsiveCover
+                  ? "(min-width: 1024px) 480px, 288px"
+                  : undefined
             }
             alt={activeAlt}
             className={`object-contain mix-blend-multiply ${detailLayout ? "aspect-square product-detail-image lg:w-[480px]" : "h-full w-full p-3"}`}

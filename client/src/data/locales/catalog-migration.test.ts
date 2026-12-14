@@ -86,7 +86,22 @@ describe.each(PUBLISHED_LANG_PREFIXES)(
       source => {
         const blade = getBladeById(source.id, lang)!;
         expect(blade, source.id).toBeDefined();
-        expect(productImages(blade)).toEqual(productImages(source));
+        const expectedImages = productImages(source);
+        if (source.id === "tungsten-carbide-slitter-knives") {
+          // The English photo change leaves the translated photos and alt text paired.
+          const base = "/images/products/tungsten-carbide-slitter-knives/";
+          expect(expectedImages.image).toBe(
+            base + "tungsten-carbide-slitter-knives-03.webp"
+          );
+          expect(expectedImages.specification).toBe(
+            base + "tungsten-carbide-slitter-knives-01.webp"
+          );
+          expectedImages.image =
+            "/images/products/slitter-detail/tungsten-carbide-slitter-knives.webp";
+          expectedImages.specification =
+            "/images/products/slitter-detail/tungsten-carbide-slitter-knives-detail.webp";
+        }
+        expect(productImages(blade)).toEqual(expectedImages);
         expect(blade.relatedBladeIds).toEqual(source.relatedBladeIds);
         expect(blade.compatibleMachines).toEqual(source.compatibleMachines);
         expect(

@@ -233,7 +233,16 @@ export function preloadLocale(lang: Lang): Promise<void> {
   if (bladesByLang[nonEn]) return Promise.resolve(); // already loaded
   let p = _localePromises.get(nonEn);
   if (!p) {
-    p = LOCALE_LOADERS[nonEn]();
+    p = LOCALE_LOADERS[nonEn]().then(() => {
+      // Reuse new responsive sizes only for the same catalog photo.
+      bladesByLang[nonEn] = bladesByLang[nonEn]?.map(blade => {
+        if (blade.imageDimensions) return blade;
+        const source = getEnglishBladeById(blade.id);
+        return source?.image === blade.image && source.imageDimensions
+          ? { ...blade, imageDimensions: source.imageDimensions }
+          : blade;
+      });
+    });
     _localePromises.set(nonEn, p);
   }
   return p;

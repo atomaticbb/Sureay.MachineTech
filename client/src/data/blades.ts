@@ -130,6 +130,15 @@ export interface Blade {
   categoryCardAnchorText?: string;
   components?: BladeComponent[]; // TechnicalAudit cards
   componentsIntro?: string; // optional lede paragraph above the TechnicalAudit card grid
+  caseStudy?: {
+    articleId: string;
+    image: string;
+    dimensions: BladeImageDimensions;
+    alt: string;
+    title: string;
+    description: string;
+    linkLabel: string;
+  };
   standardDimensions?: StandardDimension[]; // ComprehensiveData table
   dimensionTables?: BladeDimensionTable[];
   detailLayout?: {
@@ -160,7 +169,7 @@ export interface Blade {
       grade: string;
       hardness: string;
       bestFor: string;
-      tradeoff: string;
+      tradeoff?: string;
     }[];
     outro?: string;
   };
@@ -205,6 +214,7 @@ export interface Blade {
    *  brand-neutral global placeholder so the example names a machine this
    *  product actually fits. */
   rfqPlaceholder?: string;
+  quoteHeading?: string;
   /** Quote-to-drawing products list the information needed to check fit. */
   quoteRequirements?: string;
 
@@ -297,8 +307,9 @@ const sharedSlitterModels = {
 
 const corrugatedThinBladeTable: BladeDimensionTable = {
   id: "thin",
-  tabLabel: "Carbide Thin Blades",
-  title: "Carbide Thin Blades",
+  tabLabel: "Corrugator Blades",
+  title: "Carbide Thin Blades by Corrugator",
+  note: "Both BHS thin blades have a 240 mm outside diameter, a 32 mm bore and two Ø8.5 mm holes. Match the thickness on your drawing to SR001401 (1.2 mm) or SR001402 (1.3 mm).",
   columns: [
     ITEM_NO_COLUMN,
     "Dimensions (OD × ID × W)",
@@ -323,8 +334,9 @@ const corrugatedThinBladeTable: BladeDimensionTable = {
 
 const carbideCoilKnifeTable: BladeDimensionTable = {
   id: "carbide",
-  tabLabel: "Carbide Knives",
-  title: "Carbide Rotary Knives",
+  tabLabel: "Solid Rotary Knives",
+  title: "Solid Carbide Rotary Knives",
+  note: "All five rotary knives below are solid carbide discs. For a steel body with a carbide cutting ring, send a cross-section drawing or a sample with your quote request.",
   columns: [ITEM_NO_COLUMN, "Dimensions (OD × ID × W)", "Construction"],
   rows: [
     ["SR001331", "150.1 × 95 × 6.35 mm", "Solid carbide"],
@@ -953,11 +965,14 @@ export const blades: Blade[] = [
   // 3a. Twin Shaft Shredder Blades — Recycling & Waste
   // ─────────────────────────────────────────────────────────────────────────
   {
-    compatibleMachinesIntro: "Keep your recycling line supplied with replacement twin-shaft shredder blades built around your existing cutter stack. Custom hook profiles, thicknesses and wire-EDM bores are available. Share your drawing or sample for a quotation for individual cutters or a complete set. Machine brands are compatibility references for Sureay aftermarket parts.",
+    compatibleMachinesIntro:
+      "We make replacement cutters to match the hook profiles, thicknesses and bores in your existing cutter stack. Share your machine model and a drawing or sample for a quote. The brands below are compatibility references for Sureay aftermarket parts.",
     id: "twin-shaft-blades-recycling",
     name: "Twin-Shaft Shredder Blades",
-    fullName: "Twin-Shaft Shredder Blades for General Recycling",
-    seoTitle: "Twin-Shaft Shredder Blades | Plastics & Mixed Waste",
+    fullName: "Double Shaft Shredder Blades for General Recycling",
+    introNote:
+      "Order replacement double-shaft shredder blades individually or as a complete set for both shafts. We can make matching spacers from your drawings.",
+    seoTitle: "Double Shaft Shredder Blades | Custom Sizes & Sets",
     seoDescription:
       "Replacement twin-shaft shredder blades for plastics, wood pallets and mixed waste. D2, SKD11 and 42CrMo options with custom hooks and bores.",
     category: "shredder_blades",
@@ -976,14 +991,30 @@ export const blades: Blade[] = [
       "/images/products/shredder-blades/shredder-blades-for-recycling.webp",
       "/images/products/shredder-blades/twin-shaft-shredder-blade-01.webp",
     ],
+    galleryAlts: [
+      "Custom four-claw twin-shaft shredder blade with a hexagonal bore",
+      "Stack of hooked shredder cutters with splined bores",
+      "Custom four-claw cutter for a double-shaft shredder in its shipping crate",
+    ],
     description:
       "D2/SKD11 replacement blades for twin-shaft shredders processing plastics, wood and MSW. Custom bores, thicknesses and hook profiles made to drawing.",
     link: "/products/twin-shaft-blades-recycling",
     isFeatured: true,
     specs: [
-      { label: "Material", value: "D2 (1.2379), SKD11, 42CrMo" },
-      { label: "Hardness", value: "HRC 55–62 (4–5 tempering cycles)" },
-      { label: "Claw Count", value: "3-Claw · 5-Claw · 8-Claw · 12-Claw" },
+      {
+        label: "Material",
+        value: "D2 (1.2379), SKD11, Cr12MoV, 42CrMo, 9CrSi, DC53, H13",
+      },
+      {
+        label: "Hardness",
+        value:
+          "50–62 HRC depending on the steel grade. Standard D2, SKD11 and 42CrMo cutters cover 55–62 HRC with 4–5 tempering cycles.",
+      },
+      {
+        label: "Claw Count",
+        value:
+          "Standard cutters have 3, 5, 8 or 12 claws. The four-claw cutter shown is a custom design made from a drawing.",
+      },
       {
         label: "Bore Design",
         value: "Precision Wire-EDM: Hex / Octagonal / Splined",
@@ -991,12 +1022,12 @@ export const blades: Blade[] = [
       { label: "Compatibility", value: "Weima, Untha, SSI, Vecoplan, Genox" },
       {
         label: "Application",
-        value: "MSW · Plastics · Wood Pallets · Bulky Waste",
+        value: "Plastics · Paper · Wood Pallets · MSW · Bulky Waste",
       },
       {
         label: "Sizes",
         value:
-          "Listed OD Ø150–450 mm; custom OD up to Ø800 mm; thickness 10–150 mm",
+          "Listed OD Ø150–450 mm. Custom OD up to Ø800 mm. Thickness 10–150 mm, depending on the configuration.",
       },
     ],
     relatedBladeIds: [
@@ -1005,6 +1036,8 @@ export const blades: Blade[] = [
       "twin-shaft-blades-battery",
     ],
     dimensionLabels: {
+      intro:
+        "Each SR item number identifies one cutter configuration. For example, SR002105 and SR002108 have the same thickness but different diameters, bores and hook counts.",
       col0: "Shredder Series",
       col1: "Blade Outer Diameter",
       col2: "Blade Thickness",
@@ -1106,6 +1139,46 @@ export const blades: Blade[] = [
           "Order a single cutter configuration or a set covering several shaft positions, with the required thicknesses, hook orientations and quantities defined for your installed cutting stack.",
       },
     ],
+    steelGrades: {
+      intro:
+        "We can make cutters from your drawings in any of these seven steel grades. The hardness ranges below are a guide. The final choice depends on the feed material, cutter design and operating conditions.",
+      rows: [
+        {
+          grade: "D2, SKD11, Cr12MoV",
+          hardness: "58–62 HRC",
+          bestFor:
+            "Plastic bottles and film, wood, rubber products and household waste.",
+        },
+        {
+          grade: "42CrMo, 9CrSi",
+          hardness: "55–60 HRC",
+          bestFor:
+            "Woven bags, rigid plastic pipe fittings, waste tires and leather scrap.",
+        },
+        {
+          grade: "DC53",
+          hardness: "58–62 HRC",
+          bestFor:
+            "Mixed feed containing metal where resistance to edge chipping is a priority.",
+        },
+        {
+          grade: "H13",
+          hardness: "50–55 HRC",
+          bestFor:
+            "Tires, rubber, sponges and leather, as well as non-abrasive feed such as wood, bamboo, PE or PP bags and baled paper.",
+        },
+      ],
+    },
+    caseStudy: {
+      articleId: "twin-shaft-shredder-blades-brazil-shipment",
+      image: "/images/news/twin-shaft-shredder-rotor-brazil-01.webp",
+      dimensions: { width: 1440, height: 1440, smallerWidths: [256, 384, 768] },
+      alt: "Two rotor shafts with interleaved D2 cutters in the Sureay workshop",
+      title: "A twin-shaft cutter set for a plastics recycler in Brazil",
+      description:
+        "We made these D2 cutters for a plant near São Paulo that shreds HDPE drums and mixed rigid plastics before granulation. The photo shows how the cutters alternate between the two shafts.",
+      linkLabel: "View the rotor assembly and shipment photos",
+    },
     faqs: {
       technical: [
         {
@@ -1136,18 +1209,21 @@ export const blades: Blade[] = [
         {
           question: "Do plastics, scrap metal and tires use the same cutter configuration?",
           answer:
-            "Usually no. General recycling cutters are configured for plastics, wood pallets and mixed waste. The feed loads and cutter geometry differ in dedicated [Scrap Metal Shredder Blades](/products/multi-shaft-blades-metal) and [Tire Shredder Blades](/products/tire-shredder-blades). Choose the range for your feed and match the configuration to your installed machine.",
+            "Usually no. Double-shaft cutters for general recycling process plastic film, paper, plastic drums, woven bags, wood pallets and municipal solid waste (MSW). Even when two applications use the same steel, they can require different hook profiles and cutter layouts. For dedicated lines, see [Scrap Metal Shredder Blades](/products/multi-shaft-blades-metal) and [Tire Shredder Blades](/products/tire-shredder-blades).",
         },
         {
-          question: "What information do you need to quote twin-shaft shredder blades?",
+          question: "Can I request a quote without a cutter drawing?",
           answer:
-            "Send the machine model, cutter drawing or part number, feed material and quantities by shaft position. For a complete changeout, include the spacer layout, cutter thicknesses and hook directions. A worn sample can show the bore and mounting details. Mark the worn hook tips and add an unused reference or original drawing if available.",
+            "Yes. Start with front and side photos of the old cutter, the machine nameplate and the material you shred. Include the outside diameter, thickness, bore profile and hook count. Mark any worn tips and include a part number or an unworn sample if available. For a full set, add the quantity, hook direction and spacer width at each shaft position.",
         },
       ],
       company: [],
     },
+    quoteHeading: "Need one cutter or a full set?",
     quoteRequirements:
-      "Include the machine model, cutter OD, thickness, bore profile, hook count and spacer width.",
+      "Send the SR item number, quantity, machine model and material you shred. For a custom blade, attach a drawing or photos of the old cutter. For a full set, add the cutter layout for both shafts and a spacer drawing if needed.",
+    rfqPlaceholder:
+      "Example — Please quote 4 × SR002105. I’ve attached our machine nameplate and cutter drawing.",
   },
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -2404,21 +2480,22 @@ export const blades: Blade[] = [
   {
     id: "granulator-blades",
     name: "Plastic Granulator Knives",
-    fullName: "Plastic Granulator Knives: Rotor & Bed Blades",
-    seoTitle: "Plastic Granulator Knives | Rotor & Bed Blades",
+    fullName: "Plastic Granulator Blades – Rotor & Bed Knives",
+    seoTitle: "Plastic Granulator Blades | Rotor & Bed Knives",
     seoDescription:
       "Replace rotor and bed knives on granulators processing PET, PP, HDPE or PVC. Plastic granulator blades in listed lengths of 90–1178 mm, with custom bolt patterns.",
     category: "shredder_blades",
     sector: "recycling",
     categoryDisplay: "Granulator Blades",
     image: "/images/products/granulator-blades/granulator-blades-06.webp",
+    imageDimensions: { width: 751, height: 641, smallerWidths: [320, 384, 640] },
     gallery: [
       "/images/products/granulator-blades/granulator-blades-06.webp",
       "/images/products/granulator-blades/granulator-blades-03.webp",
       "/images/products/granulator-blades/granulator-knife-four-mounting-slots.webp",
     ],
     galleryAlts: [
-      "Plastic Granulator Knives: Rotor & Bed Blades",
+      "Three plastic granulator blades with open and enclosed mounting slots",
       "Stacked granulator knives with slotted mounting holes",
       "Straight granulator knife with four elongated mounting slots",
     ],
@@ -2432,7 +2509,9 @@ export const blades: Blade[] = [
     link: "/products/granulator-blades",
     isFeatured: true,
     quoteRequirements:
-      "Include the granulator model, rotor or bed position, knife dimensions, mounting-hole pitch and material being cut.",
+      "Send the granulator model, rotor or bed position, knife dimensions, hole pitch and plastic type. Include the Sureay item number or OEM reference if available.",
+    rfqPlaceholder:
+      "Granulator model, rotor or bed knife, item number or drawing, plastic type and quantity for each position",
     introNote:
       "Straight and skewed knife arrangements change how the edges meet across the cutting chamber. Identify the original arrangement before choosing a replacement set.",
     specs: [
@@ -2539,6 +2618,7 @@ export const blades: Blade[] = [
         id: "mounting-pattern",
         tabLabel: "By Hole Pattern",
         title: "Granulator Knives by Hole Pattern",
+        note: "Two blades measure 170 × 70 × 8 mm. SR002805 has three holes at 45 mm centers. SR002807 has four holes at 40 mm centers.",
         columns: [
           ITEM_NO_COLUMN,
           "Dimensions (L × W × T, mm)",
@@ -2560,6 +2640,7 @@ export const blades: Blade[] = [
         id: "machine-model",
         tabLabel: "By Machine Model",
         title: "Granulator Knives by Machine Model",
+        note: "For the ZERMA GSH 800/1200, SR002811 is the rotor knife (OEM 80000900) and SR002812 is the bed knife (OEM 80001050). Confirm the hole pitch on the knife drawing for each model.",
         columns: [
           ITEM_NO_COLUMN,
           "Machine Make & Model",
@@ -2575,7 +2656,6 @@ export const blades: Blade[] = [
           ["SR002813", "ZERMA GSH 800/1600", "Rotor Knife", "385 × 100 × 22", "Part No. 80000920"],
           ["SR002814", "ZERMA GSH 800/1600", "Bed Knife", "795 × 100 × 22", "Part No. 80001070"],
         ],
-        note: "For these ZERMA knives, confirm the mounting-hole pitch against the knife drawing.",
       },
     ],
   },
@@ -4140,7 +4220,7 @@ export const blades: Blade[] = [
     name: "Nonwoven Slitter Knives",
     fullName:
       "Nonwoven Slitter Knives for Spunbond, Meltblown & SMS",
-    seoTitle: "Nonwoven Slitter Knives | PP Spunbond & SMS",
+    seoTitle: "Nonwoven Slitting Blades | Shear & Crush Cutting",
     category: "slitter_knives",
     sector: "converting",
     categoryDisplay: "Slitter Knives",
@@ -4677,12 +4757,14 @@ export const blades: Blade[] = [
     sector: "converting",
     categoryDisplay: "Tungsten Carbide Slitter Knives",
     image:
-      "/images/products/slitter-detail/tungsten-carbide-slitter-knives.webp",
+      "/images/products/tungsten-carbide-slitter-knives/tungsten-carbide-slitter-knives-03.webp",
     imageDimensions: standardSquareImage,
     specificationImageDimensions: standardSquareImage,
     description:
       "Solid and carbide-tipped replacement slitter knives for converting and metal processing. Custom sizes, bores and cutting profiles matched to the application.",
     link: "/products/tungsten-carbide-slitter-knives",
+    rfqPlaceholder:
+      "Machine model, material to be slit, solid or carbide-tipped construction, OD × bore × width, quantity and drawing reference",
     specs: [
       {
         label: "Sizes",
@@ -4721,12 +4803,17 @@ export const blades: Blade[] = [
     detailLayout: {
       seoTitle: "Tungsten Carbide Slitter Knives | Custom Sizes",
       sizeRange: "OD 20–340 mm",
-      heroAlt: "Three solid tungsten carbide circular slitter knives",
+      heroAlt: "Circular tungsten carbide slitter knife with a central bore and a beveled edge",
       specificationImage: {
-        src: "/images/products/slitter-detail/tungsten-carbide-slitter-knives-detail.webp",
-        alt: "Rewinder bottom knife rings showing the body and cutting perimeter",
+        src: "/images/products/tungsten-carbide-slitter-knives/tungsten-carbide-slitter-knives-01.webp",
+        alt: "Three overlapping tungsten carbide slitter knives with central bores",
       },
-      inlineRfq: slitterRfq,
+      inlineRfq: {
+        ...slitterRfq,
+        title: "Need a carbide-tipped knife or a custom size?",
+        description:
+          "Send a drawing, a worn sample or your machine model. Tell us what you slit and whether the current knife is solid carbide or has a carbide cutting ring. We reply with a quotation within 24 hours.",
+      },
       dimensionTables: [corrugatedThinBladeTable, carbideCoilKnifeTable],
       technicalSpecs: [
         {
@@ -4806,19 +4893,19 @@ export const blades: Blade[] = [
           question:
             "What is the difference between solid carbide and carbide-tipped knives?",
           answer:
-            "A solid carbide knife uses carbide through the knife body. A carbide-tipped knife combines a steel body with a carbide working edge or cutting ring. Specify the construction as well as the mounting geometry. Carbide rotary knives and carbide slitter blades are overlapping purchasing names; neither name identifies the construction or cutting station by itself.",
+            "A solid carbide knife uses carbide from bore to edge. A carbide-tipped knife has a steel body with a carbide cutting ring. Suppliers use both “carbide rotary knives” and “carbide slitter blades” for these products. For a replacement, specify the construction, knife position and mounting pattern.",
         },
         {
           question:
             "When should I choose carbide instead of HSS or tool steel slitter knives?",
           answer:
-            "Consider carbide in relation to the wear pattern you need to address. A knife that wears gradually presents a different selection problem from one that chips. Compare the current material, edge geometry and working conditions, including support and machine setup. Hardness alone does not establish longer service life, and a harder edge cannot correct poor support or incorrect setup.",
+            "If an HSS or tool steel edge wears evenly and needs frequent regrinding, consider carbide for its wear resistance. If the edge chips early, check the knife support, setup and edge profile first. Share a photo of the worn edge and the material you slit so we can compare options for that cutting station.",
         },
         {
           question:
             "Are YG6, YG8 and similarly named carbide grades interchangeable?",
           answer:
-            "Similar grade names do not establish equivalence between suppliers or grading systems. Carbide grain structure, binder content and the intended application also define the material. Provide the specified material requirements and the performance of the current knife when requesting a replacement, so the proposed grade can be assessed beyond its name or nominal hardness.",
+            "Grade names alone cannot establish equivalence across suppliers. Compare the carbide grain size, cobalt binder content and hardness on the two material data sheets. The listed 89.5–92.5 HRA range covers several grades. Send your current grade or data sheet and tell us whether the edge dulls gradually or chips.",
         },
         {
           question:
@@ -8783,7 +8870,11 @@ export function getShredderDetailBlade(blade: Blade): Blade {
       ],
       dimensionTables: [],
       inlineRfq: blade.quoteRequirements
-        ? { ...slitterRfq, description: blade.quoteRequirements }
+        ? {
+            ...slitterRfq,
+            title: blade.quoteHeading ?? slitterRfq.title,
+            description: blade.quoteRequirements,
+          }
         : undefined,
     },
   };
