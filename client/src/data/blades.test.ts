@@ -12,6 +12,7 @@ import {
 } from "./blades";
 import { COMPLETE_CATALOG_URL } from "../lib/catalogPdf";
 import { getBladeDimensionTables } from "./blade-dimension-tables";
+import { getDispatchById } from "./news";
 
 const catalog = [...blades, ...draftBlades];
 const catalogItemNumbers = catalog.flatMap(blade => [
@@ -464,11 +465,49 @@ describe("upgraded English catalog pages", () => {
     }
   });
 
-  it("matches cover and specification image metadata to the WebP assets", async () => {
+  it("keeps the four-claw example separate from the listed twin-shaft cutters", () => {
+    const blade = products.find(item => item.id === "twin-shaft-blades-recycling")!;
+    const detail = getShredderDetailBlade(blade).detailLayout!;
+    expect(detail.technicalSpecs?.find(spec => spec.label === "Claw Count")?.value)
+      .toMatch(/four-claw.*custom/i);
+    expect(blade.standardDimensions?.map(row => row.itemNo).sort()).toEqual([
+      "SR002101", "SR002102", "SR002103", "SR002104",
+      "SR002105", "SR002106", "SR002107", "SR002108",
+    ]);
+    expect(blade.standardDimensions?.some(row => row.hooks === "4-Claw")).toBe(false);
+    expect(detail.inlineRfq?.description).toMatch(/spacer drawing/i);
+    const example = blade.rfqPlaceholder?.match(/SR\d{6}/)?.[0];
+    expect(example).toBeDefined();
+    expect(blade.standardDimensions?.map(row => row.itemNo)).toContain(example);
+  });
+
+  it("matches the confirmed twin-shaft grades to their reference hardness", () => {
+    const blade = products.find(item => item.id === "twin-shaft-blades-recycling")!;
+    const grades = blade.steelGrades!.rows.flatMap(row =>
+      row.grade.split(", ").map(grade => [grade, row.hardness])
+    );
+    expect(Object.fromEntries(grades)).toEqual({
+      D2: "58–62 HRC", SKD11: "58–62 HRC", Cr12MoV: "58–62 HRC",
+      "42CrMo": "55–60 HRC", "9CrSi": "55–60 HRC",
+      DC53: "58–62 HRC", H13: "50–55 HRC",
+    });
+  });
+
+  it("links the twin-shaft case study to the original shipment and product", () => {
+    const blade = products.find(item => item.id === "twin-shaft-blades-recycling")!;
+    const { caseStudy } = blade;
+    if (!caseStudy) throw Error("Missing twin-shaft shipment");
+    const article = getDispatchById(caseStudy.articleId);
+    expect(article?.image).toBe(caseStudy.image);
+    expect(article?.relatedProductIds).toContain(blade.id);
+  });
+
+  it("matches product and case study image metadata to the WebP assets", async () => {
     const publicFile = (src: string) =>
       fileURLToPath(new URL(`../../public${src}`, import.meta.url));
 
-    for (const blade of products) {
+    const granulator = blades.find(blade => blade.id === "granulator-blades")!;
+    for (const blade of [...products, granulator]) {
       if (blade.imagePending) {
         expect(blade.image).toBe("/images/products/product-photo-pending.svg");
         continue;
@@ -480,6 +519,9 @@ describe("upgraded English catalog pages", () => {
       const images = [
         [blade.image, blade.imageDimensions],
         [specification, blade.specificationImageDimensions],
+        ...(blade.caseStudy
+          ? [[blade.caseStudy.image, blade.caseStudy.dimensions] as const]
+          : []),
         ...(blade.detailLayout?.additionalHeroImages ?? []).map(image =>
           [image.src, image.dimensions] as const
         ),

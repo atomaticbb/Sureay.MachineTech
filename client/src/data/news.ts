@@ -5664,7 +5664,7 @@ export const ALL_DISPATCHES: DispatchArticle[] = [
       {
         type: "paragraph",
         value:
-          "D2 is a high-carbon, high-chromium cold-work tool steel widely used in industrial blades. It offers a hardness range of 55–2 HRC with excellent wear resistance, good dimensional stability, and easy regrindability — making it cost-effective for most applications.",
+          "D2 is a high-carbon, high-chromium cold-work tool steel widely used in industrial blades. It offers a hardness range of 55–62 HRC with excellent wear resistance, good dimensional stability, and easy regrindability — making it cost-effective for most applications.",
       },
       {
         type: "callout",
@@ -5676,7 +5676,7 @@ export const ALL_DISPATCHES: DispatchArticle[] = [
       {
         type: "paragraph",
         value:
-          "SKD-11 is the Japanese JIS standard equivalent to D2. Properties are very similar but SKD-11 often shows slightly improved hardenability, toughness, and wear resistance consistency. It reaches 56–1 HRC and is favored in precision cutting knives, die cutting tools, and industrial machine blades where tighter tolerances are required.",
+          "SKD-11 is the Japanese JIS standard equivalent to D2. Properties are very similar but SKD-11 often shows slightly improved hardenability, toughness, and wear resistance consistency. It reaches 56–61 HRC and is favored in precision cutting knives, die cutting tools, and industrial machine blades where tighter tolerances are required.",
       },
       {
         type: "callout",
@@ -5688,19 +5688,19 @@ export const ALL_DISPATCHES: DispatchArticle[] = [
       {
         type: "paragraph",
         value:
-          "Tungsten carbide is a sintered composite material made of tungsten carbide particles bonded with cobalt. It is significantly harder than tool steel, reaching 1500–500 HV. It provides extremely high wear resistance and excellent edge retention, but has low impact resistance and higher manufacturing cost.",
+          "Tungsten carbide is a sintered composite material made of tungsten carbide particles bonded with cobalt. It is significantly harder than tool steel, reaching 1500–2500 HV. It provides extremely high wear resistance and excellent edge retention, but has low impact resistance and higher manufacturing cost.",
       },
       {
         type: "callout",
         value:
-          "TUNGSTEN CARBIDE APPLICATIONS: [Recycling shredder knives](/products/twin-shaft-blades-recycling), abrasive material cutting, glass fiber or composite cutting, high-wear environments where blade longevity outweighs regrinding flexibility.",
+          "TUNGSTEN CARBIDE APPLICATIONS: [Tungsten carbide slitter knives](/products/tungsten-carbide-slitter-knives), [recycling shredder knives](/products/twin-shaft-blades-recycling), abrasive material cutting, glass fiber or composite cutting, high-wear environments where blade longevity outweighs regrinding flexibility.",
       },
 
       { type: "h2", value: "Material Property Comparison" },
       {
         type: "paragraph",
         value:
-          "Hardness — D2: 55–2 HRC | SKD-11: 56–1 HRC | Tungsten Carbide: 1500–500 HV. Wear Resistance — D2: High | SKD-11: High | Carbide: Extremely High. Toughness — D2: Medium | SKD-11: Medium-High | Carbide: Low. Regrinding — D2: Easy | SKD-11: Easy | Carbide: Difficult. Cost — D2: Medium | SKD-11: Medium-High | Carbide: High. Impact Resistance — D2: Moderate | SKD-11: Moderate | Carbide: Low.",
+          "Hardness — D2: 55–62 HRC | SKD-11: 56–61 HRC | Tungsten Carbide: 1500–2500 HV. Wear Resistance — D2: High | SKD-11: High | Carbide: Extremely High. Toughness — D2: Medium | SKD-11: Medium-High | Carbide: Low. Regrinding — D2: Easy | SKD-11: Easy | Carbide: Difficult. Cost — D2: Medium | SKD-11: Medium-High | Carbide: High. Impact Resistance — D2: Moderate | SKD-11: Moderate | Carbide: Low.",
       },
 
       { type: "h2", value: "Material Selection Guide" },

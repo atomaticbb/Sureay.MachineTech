@@ -119,8 +119,12 @@ export default function ProductDetail() {
         canonicalUrl={`/products/${blade.id}`}
         keywords={pageSeo.keywords}
         socialImageAlt={
-          blade.imagePending ? undefined : detailLayout?.heroAlt ??
-          (detailLayout ? blade.galleryAlts?.[0] : undefined)
+          blade.imagePending
+            ? undefined
+            : detailLayout?.heroAlt ??
+              (detailLayout || (lang === "en" && blade.gallery?.[0] === blade.image)
+                ? blade.galleryAlts?.[0]
+                : undefined)
         }
         {...(blade.id === "tissue-log-saw-blades" && !detailLayout && {
           preloadImage: blade.image,

@@ -5,7 +5,7 @@
 
 import { Link } from "wouter";
 import { useLang } from "@/contexts/LangContext";
-import type { Blade } from "@/data/blades";
+import { getWebpImageSrcSet, type Blade } from "@/data/blades";
 import { getBladeById } from "@/data/locales";
 import { useTranslation } from "@/lib/useTranslation";
 
@@ -24,6 +24,7 @@ export default function TechnicalAudit({ blade }: TechnicalAuditProps) {
   const { t } = useTranslation();
   const showMixerLabels = lang !== "en" && blade.link.startsWith("/mixer-wear-parts/");
   if (!blade.components || blade.components.length === 0) return null;
+  const { caseStudy } = blade;
 
   return (
     <section
@@ -90,6 +91,36 @@ export default function TechnicalAudit({ blade }: TechnicalAuditProps) {
           );
         })}
       </div>
+
+      {caseStudy && (
+        <figure className="mt-6 grid items-center gap-6 bg-slate-50 md:grid-cols-[16rem_1fr] lg:gap-10 xl:grid-cols-[24rem_1fr]">
+          <img
+            src={caseStudy.image}
+            srcSet={getWebpImageSrcSet(caseStudy.image, caseStudy.dimensions)}
+            sizes="auto, (min-width: 1280px) 384px, (min-width: 768px) 256px, (min-width: 416px) 384px, calc(100vw - 32px)"
+            width={caseStudy.dimensions.width}
+            height={caseStudy.dimensions.height}
+            loading="lazy"
+            decoding="async"
+            alt={caseStudy.alt}
+            className="mx-auto h-auto w-full max-w-sm"
+          />
+          <figcaption className="max-w-[68ch] px-6 pb-6 md:py-6 md:ps-0">
+            <h3 className="text-xl font-black leading-tight text-[#001f4d] lg:text-2xl">
+              {caseStudy.title}
+            </h3>
+            <p className="mt-3 text-description leading-relaxed text-slate-700">
+              {caseStudy.description}
+            </p>
+            <Link
+              href={`/news/${caseStudy.articleId}`}
+              className="mt-4 inline-block font-semibold text-[#003366] underline underline-offset-4 hover:text-[#001f4d]"
+            >
+              {caseStudy.linkLabel}
+            </Link>
+          </figcaption>
+        </figure>
+      )}
     </section>
   );
 }
