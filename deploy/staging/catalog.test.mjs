@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { handleCatalogDownload } from "./catalog.mjs";
+import worker from "../production/worker.mjs";
 
 function fixture(t) {
   const db = new DatabaseSync(":memory:");
@@ -28,13 +28,13 @@ function fixture(t) {
     INQUIRY_FROM: "Sureay <sender@example.invalid>",
     INQUIRY_SALES_RECIPIENTS: "sales@example.invalid",
   };
-  async function register(config, email, productId) {
-    const request = new Request("https://site.example.invalid/api/catalog-download", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, productId }),
+  async function register(config, email, productId, sourcePath, referer) {
+    const request = new Request("https://sureay.com/api/catalog-download", {
+      method: "POST", headers: { "Content-Type": "application/json", ...(referer ? { Referer: referer } : {}) },
+      body: JSON.stringify({ email, productId, sourcePath }),
     });
     const tasks = [];
-    const response = await handleCatalogDownload(request, config, { waitUntil(job) { tasks.push(job); } });
+    const response = await worker.fetch(request, config, { waitUntil(job) { tasks.push(job); } });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { success: true });
     await Promise.all(tasks);
@@ -49,20 +49,23 @@ test("production catalog registration notifies both configured sales inboxes onc
   const product = "industrial-blade";
   const config = { ...env, INQUIRY_MAIL_MODE: "production", INQUIRY_REPLY_TO: "support@example.invalid",
     INQUIRY_SALES_RECIPIENTS: "sales@example.invalid, owner@example.invalid, Sales@example.invalid" };
-  const row = await register(config, lead, product);
+  const row = await register(config, lead, product, "/fr/products/industrial-blade?private=true#download");
   assert.equal(row.email, lead);
   assert.equal(row.product_id, product);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].url, "https://api.resend.com/emails");
   assert.equal(sent[0].options.method, "POST");
   assert.equal(sent[0].options.headers["Idempotency-Key"], `catalog-download/${row.id}`);
-  assert.deepEqual(sent[0].message, {
-    from: env.INQUIRY_FROM,
-    to: ["sales@example.invalid", "owner@example.invalid"],
-    reply_to: lead,
-    subject: `[CATALOG DOWNLOAD] ${lead}`,
-    text: `Catalog download lead\nEmail: ${lead}\nProduct: /products/${product}`,
-  });
+  const { message } = sent[0];
+  assert.equal(message.from, env.INQUIRY_FROM);
+  assert.deepEqual(message.to, ["sales@example.invalid", "owner@example.invalid"]);
+  assert.equal(message.reply_to, lead);
+  assert.equal(message.subject, "[图册下载申请] " + lead);
+  assert.match(message.text, /下载发起页: https:\/\/sureay.com\/fr\/products\/industrial-blade/);
+  assert.match(message.text, /关联产品: industrial-blade/);
+  assert.ok(message.html.includes('href="https://sureay.com/fr/products/industrial-blade"'));
+  assert.ok(message.html.includes('href="mailto:buyer%2Bcatalog@example.invalid"'));
+  assert.doesNotMatch(message.html + message.text, /private|#download|已完成/);
 });
 
 test("staging notifies only its configured test inbox, and every valid registration is saved", async t => {
@@ -87,4 +90,17 @@ test("staging notifies only its configured test inbox, and every valid registrat
     assert.equal(row.email, "sales@example.invalid");
   }
   assert.equal(sent.length, 1);
+});
+
+test("production catalog only reports the actual submission page, never one guessed from product ID", async t => {
+  const { env, sent, register } = fixture(t);
+  const config = { ...env, INQUIRY_MAIL_MODE: "production", INQUIRY_REPLY_TO: "support@example.invalid" };
+  const buyer = "buyer@example.invalid";
+  await register(config, buyer, "industrial-blade", "//evil.example", "https://sureay.com.evil.example/");
+  assert.match(sent[0].message.text, /下载发起页: 未记录/);
+  assert.doesNotMatch(sent[0].message.html, /evil|\/products\/industrial-blade/);
+  await register(config, buyer, undefined, undefined, "https://sureay.com/products?ref=secret");
+  assert.match(sent[1].message.text, /下载发起页: https:\/\/sureay\.com\/products/);
+  assert.doesNotMatch(sent[1].message.html, /secret|关联产品/);
+  assert.equal(sent.length, 2);
 });

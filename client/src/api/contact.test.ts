@@ -55,6 +55,8 @@ describe("inquiry retry keys", () => {
     expect(key(2)).not.toBe(key(0));
     const body = post.mock.calls[2][1]?.body as FormData;
     expect(body.get("email")).toBe(fields.email);
+    expect(body.get("sourcePath")).toBe("/contact");
+    expect(body.get("sourceEntry")).toBe("contact");
     expect((body.get("attachment") as File).name).toBe("drawing.pdf");
   });
 

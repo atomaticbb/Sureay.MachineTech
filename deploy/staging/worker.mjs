@@ -1,3 +1,4 @@
+import { submissionSource } from "./submission-source.mjs";
 import { adminRouter } from "./admin.mjs";
 import { handleCatalogDownload } from "./catalog.mjs";
 import { continueDeliveries } from "./delivery.mjs";
@@ -66,6 +67,9 @@ async function readForm(request) {
     if (!Object.hasOwn(data, name)) continue;
     if (typeof data[name] !== "string") throw new FormError(`Invalid ${name}.`);
     form.set(name, data[name]);
+  }
+  for (const name of ["sourceEntry", "sourcePath"]) {
+    if (typeof data[name] === "string") form.set(name, data[name]);
   }
   return form;
 }
@@ -144,14 +148,17 @@ async function attachment(form) {
   return { name, size: bytes.length, hash: await sha256(bytes), chunks };
 }
 
-async function storeInquiry(db, key, fields, file) {
+async function storeInquiry(db, key, fields, file, metadata) {
   const id = crypto.randomUUID();
   const fingerprint = await sha256(new TextEncoder().encode(JSON.stringify([
     fields, file?.name ?? null, file?.hash ?? null,
   ])));
+  // Keep the fingerprint stable for retries from earlier browser versions.
+  // Pin the template and sanitized attribution at first save, not on retry.
+  const savedFields = metadata ? { ...fields, ...metadata } : fields;
   const batch = [db.prepare(
     "INSERT INTO staging_inquiries (id,submission_key,fingerprint,fields_json,attachment_name,attachment_bytes,attachment_sha256) VALUES (?,?,?,?,?,?,?)"
-  ).bind(id, key, fingerprint, JSON.stringify(fields), file?.name ?? null, file?.size ?? null, file?.hash ?? null)];
+  ).bind(id, key, fingerprint, JSON.stringify(savedFields), file?.name ?? null, file?.size ?? null, file?.hash ?? null)];
   for (const [seq, chunk] of (file?.chunks ?? []).entries()) {
     batch.push(db.prepare("INSERT INTO staging_attachment_chunks (inquiry_id,seq,body_base64) VALUES (?,?,?)")
       .bind(id, seq, chunk));
@@ -186,7 +193,11 @@ async function contact(request, env, ctx) {
     return errorResponse("Use the configured test email address.", 403);
   }
   const file = await attachment(form);
-  const { id, created } = await storeInquiry(env.INQUIRY_DB, key, fields, file);
+  const metadata = settings.production ? {
+    mailVersion: 2,
+    ...submissionSource(request, form.get("sourcePath"), form.get("sourceEntry")),
+  } : null;
+  const { id, created } = await storeInquiry(env.INQUIRY_DB, key, fields, file, metadata);
   // A completed D1 batch owns the inquiry, attachment and independent mail jobs.
   // An existing idempotency key can return acceptance that was already persisted.
   const emailSent = !created && await env.INQUIRY_DB.prepare(

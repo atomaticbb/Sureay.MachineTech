@@ -1,3 +1,4 @@
+import { inquiryV2 } from "./mail-v2.mjs";
 import { inquiryMailSettings, inquirySubmitterAllowed, isSender } from "./mail-settings.mjs";
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
@@ -110,7 +111,7 @@ const deliveryQuery = `SELECT d.kind,d.state,d.attempted_at,d.first_attempt_at,u
   FROM staging_deliveries d JOIN staging_inquiries i ON i.id=d.inquiry_id
   WHERE d.inquiry_id=? AND d.kind=?`;
 
-function inquiryMessage(from, settings, kind, id, fields) {
+function inquiryMessage(from, settings, kind, id, fields, fileName) {
   const sales = kind === "sales";
   if (!settings.production) {
     // Preserve the payload associated with existing staging idempotency keys.
@@ -123,6 +124,15 @@ function inquiryMessage(from, settings, kind, id, fields) {
         : `We received your test inquiry. Reference: ${id}`,
     };
   }
+  if (fields.mailVersion === 2) {
+    return {
+      from,
+      to: sales ? settings.recipients : [fields.email],
+      reply_to: sales ? fields.email : settings.replyTo,
+      ...inquiryV2(kind, id, fields, fileName, settings.replyTo),
+    };
+  }
+  // Already queued messages must replay their exact pre-upgrade payload.
   if (!sales) {
     return {
       from,
@@ -159,7 +169,7 @@ async function sendDelivery(env, id, kind, justSavedFile) {
   if (!settings) {
     return outcome("unavailable", "The mail settings or recipient do not allow delivery.", 503);
   }
-  const message = inquiryMessage(env.INQUIRY_FROM, settings, kind, id, fields);
+  const message = inquiryMessage(env.INQUIRY_FROM, settings, kind, id, fields, row.attachment_name);
   if (kind === "sales" && row.attachment_name) {
     try {
       const attachment = justSavedFile?.hash === row.attachment_sha256

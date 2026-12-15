@@ -358,3 +358,137 @@ test("contact intake permits customer addresses in production and restricts stag
   await Promise.all(tasks);
   assert.equal(fixture.db.prepare("SELECT count(*) AS n FROM staging_inquiries").get().n, 4);
 });
+
+test("production contact saves the submission source and safely replays the two HTML messages", async t => {
+  const { default: production } = await import("../production/worker.mjs");
+  const f = database(t);
+  const env = {
+    ...f.env, INQUIRY_MAIL_MODE: "production", INQUIRY_REPLY_TO: "lynn@sureay.com",
+    INQUIRY_SALES_RECIPIENTS: "sales@example.invalid,owner@example.invalid",
+    INQUIRY_RATE_LIMIT: { limit: async () => ({ success: true }) },
+  };
+  const sent = { sales: [], receipt: [] };
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const key = init.headers["Idempotency-Key"];
+    const messages = sent[key.split("/")[1]];
+    messages.push({ key, url, payload: init.body });
+    if (messages.length === 1) throw new Error("lost response");
+    return Response.json({ id: "accepted-" + key });
+  });
+  const form = new FormData();
+  const message = "Please quote.\nA & B <img src=x>";
+  const path = "/es/products/single-shaft";
+  const buyer = "buyer+parts@example.invalid";
+  const pdf = Buffer.from("%PDF-1.7\n%%EOF");
+  const fields = {
+    firstName: "Alex", lastName: "Taylor", company: "Smith & Co", phone: "+123456",
+    email: buyer, productName: "Blades <5mm>", message, sourceEntry: "product",
+    sourcePath: path + "?gclid=PRIVATE#rfq",
+  };
+  for (const [name, value] of Object.entries(fields)) form.set(name, value);
+  form.set("attachment", new File([pdf], "drawing&sample.pdf"));
+  async function submit(status) {
+    const request = new Request("https://sureay.com/api/contact", {
+      method: "POST", body: form,
+      headers: { "Idempotency-Key": "new-request", Referer: "https://sureay.com/contact?private=true" },
+    });
+    const jobs = [];
+    const result = await production.fetch(request, env, { waitUntil(p) { jobs.push(p); } });
+    assert.equal(result.status, status);
+    await Promise.all(jobs);
+    return (await result.json()).data.contactId;
+  }
+
+  const reference = await submit(201);
+  const row = f.db.prepare("SELECT fields_json FROM staging_inquiries WHERE id=?").get(reference);
+  assert.equal(JSON.parse(row.fields_json).mailVersion, 2);
+  assert.equal(JSON.parse(row.fields_json).sourcePath, path);
+  assert.doesNotMatch(row.fields_json, /gclid|PRIVATE|#rfq/);
+  f.restart();
+  env.INQUIRY_DB = f.env.INQUIRY_DB;
+  form.delete("sourceEntry");
+  form.delete("sourcePath");
+  assert.equal(await submit(200), reference);
+  assert.equal(await submit(200), reference);
+  for (const [kind, pair] of Object.entries(sent)) {
+    assert.equal(pair.length, 2);
+    assert.equal(pair[0].key, reference + "/" + kind);
+    assert.equal(pair[0].url, "https://api.resend.com/emails");
+    assert.deepEqual(pair[1], pair[0]);
+    assert.doesNotMatch(pair[0].payload, /gclid|PRIVATE|#rfq/);
+  }
+  const sales = JSON.parse(sent.sales[0].payload);
+  assert.deepEqual(sales.to, ["sales@example.invalid", "owner@example.invalid"]);
+  assert.equal(sales.reply_to, buyer);
+  assert.match(sales.subject, /^\[新询盘\]/);
+  assert.ok(sales.text.replaceAll("\r\n", "\n").includes(message));
+  assert.ok(sales.html.includes('href="https://sureay.com' + path + '"'));
+  assert.match(sales.html, /产品详情页询盘表单/);
+  assert.match(sales.html, /Smith &amp; Co/);
+  assert.match(sales.html, /Please quote\.<br>A &amp; B &lt;img src=x&gt;/);
+  assert.deepEqual(sales.attachments, [{ filename: "drawing&sample.pdf", content: pdf.toString("base64") }]);
+
+  const receipt = JSON.parse(sent.receipt[0].payload);
+  assert.equal(receipt.subject, "We received your inquiry | Sureay Machinery");
+  assert.deepEqual(receipt.to, [buyer]);
+  assert.equal(receipt.reply_to, env.INQUIRY_REPLY_TO);
+  assert.equal(receipt.attachments.length, 1);
+  const [logo] = receipt.attachments;
+  assert.equal(logo.content_type, "image/png");
+  assert.ok(receipt.html.includes('src="cid:' + logo.content_id + '"'));
+  assert.deepEqual(Buffer.from(logo.content, "base64"), readFileSync(new URL("./sureay-email-logo.png", import.meta.url)));
+  assert.doesNotMatch(sent.receipt[0].payload, /sales@|owner@|Smith|drawing&|Please quote\.|es\/products/);
+  assert.match(receipt.html, /Blades &lt;5mm&gt;/);
+  for (const body of [receipt.html, receipt.text]) {
+    for (const value of ["Dear Alex,", "pricing", "Files received", reference, "lynn@sureay.com", "https://wa.me/8618005550657"]) {
+      assert.ok(body.includes(value), value);
+    }
+  }
+});
+
+test("production general contact uses a safe greeting, no quote promise and only confirmed fields", async t => {
+  const { default: production } = await import("../production/worker.mjs");
+  const f = database(t);
+  const env = {
+    ...f.env, INQUIRY_MAIL_MODE: "production", INQUIRY_REPLY_TO: "support@example.invalid",
+    INQUIRY_RATE_LIMIT: { limit: async () => ({ success: true }) },
+  };
+  const sent = {};
+  const jobs = [];
+  t.mock.method(globalThis, "fetch", async (_, init) => {
+    sent[init.headers["Idempotency-Key"].split("/")[1]] = JSON.parse(init.body);
+    return Response.json({ id: "accepted" });
+  });
+  const request = new Request("https://sureay.com/api/contact", {
+    method: "POST", headers: { "Content-Type": "application/json", Referer: "https://sureay.com/fr/contact?private=true" },
+    body: JSON.stringify({ email: "buyer@example.invalid", inquiryType: "Technical Support",
+      message: "I have a question on a previous quote.", sourcePath: "//evil.example", sourceEntry: "home" }),
+  });
+  const result = await production.fetch(request, env, { waitUntil(p) { jobs.push(p); } });
+  assert.equal(result.status, 201);
+  await Promise.all(jobs);
+  assert.match(sent.sales.text, /联系我们表单/);
+  assert.match(sent.sales.text, /https:\/\/sureay.com\/fr\/contact/);
+  assert.match(sent.sales.text, /Technical Support/);
+  assert.doesNotMatch(sent.sales.html, /evil|private/);
+  assert.match(sent.receipt.text, /Hello,/);
+  assert.match(sent.receipt.text, /next steps/);
+  assert.doesNotMatch(sent.receipt.text, /pricing|Product:|Files received|Technical Support/);
+});
+
+test("submission source follows actual localized RFQ routes and refuses unsafe URLs", async () => {
+  const { submissionSource } = await import("./submission-source.mjs");
+  const request = new Request("https://sureay.com/api/contact", { headers: { Referer: "https://sureay.com.evil.test/private" } });
+  for (const [path, entry] of [
+    ["/", "home"], ["/ru/", "home"], ["/fr/contact", "contact"],
+    ["/categories/shear", "category"], ["/products", "products"], ["/custom", "custom"],
+    ["/mixer-wear-parts/concrete", "mixerCategory"], ["/mixer-wear-parts/concrete/arm", "mixerProduct"],
+    ["/metal-industry", "industry"], ["/es/products/blade/", "product"],
+  ]) {
+    assert.deepEqual(submissionSource(request, path, "home"), { sourcePath: path, sourceEntry: entry });
+  }
+  for (const path of ["//attack.test", "/\\attack.test", "/%2f%2fhost", "javascript:alert(1)",
+    "https://sureay.com@attack.test/a", "https://attack.test/a", 42, null]) {
+    assert.deepEqual(submissionSource(request, path, "<b>bad</b>"), { sourcePath: "", sourceEntry: "unknown" });
+  }
+});

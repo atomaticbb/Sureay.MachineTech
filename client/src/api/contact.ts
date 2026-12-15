@@ -1,3 +1,4 @@
+import { inquiryEntry } from "@shared/inquiry-entry";
 import type { ContactFormData, ContactSubmissionResponse } from "@shared/types";
 
 function hex(bytes: ArrayBuffer) {
@@ -16,6 +17,9 @@ export function createInquirySubmission() {
       .map(([name, value]) => [name, value.trim()] as const)
       .sort(([a], [b]) => a.localeCompare(b));
     for (const [name, value] of entries) body.append(name, value);
+    // Source metadata is not part of the existing retry digest.
+    body.set("sourcePath", location.pathname);
+    body.set("sourceEntry", inquiryEntry(location.pathname));
     if (file) body.append("attachment", file, file.name);
 
     const draft = JSON.stringify([location.pathname, entries, file?.name]);

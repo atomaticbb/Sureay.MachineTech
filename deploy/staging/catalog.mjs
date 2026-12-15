@@ -1,3 +1,5 @@
+import { catalogNotice } from "./mail-v2.mjs";
+import { submissionSource } from "./submission-source.mjs";
 import { CatalogDownloadSchema } from "../../shared/validators/catalogDownload.ts";
 import { inquiryMailSettings, inquirySubmitterAllowed, isSender } from "./mail-settings.mjs";
 
@@ -7,7 +9,7 @@ function failure(status, message) {
   return Response.json({ success: false, message }, { status });
 }
 
-async function notifySales(env, id, email, productId) {
+async function notifySales(env, id, email, productId, sourcePath) {
   const settings = inquiryMailSettings(env);
   if (!env.RESEND_API_KEY || !isSender(env.INQUIRY_FROM) || !inquirySubmitterAllowed(settings, email)) return;
   const response = await fetch("https://api.resend.com/emails", {
@@ -22,9 +24,13 @@ async function notifySales(env, id, email, productId) {
     body: JSON.stringify({
       from: env.INQUIRY_FROM,
       to: settings.recipients,
-      ...(settings.production ? { reply_to: email } : {}),
-      subject: settings.production ? `[CATALOG DOWNLOAD] ${email}` : "[Sureay staging] Catalog download",
-      text: `Catalog download lead\nEmail: ${email}${productId ? `\nProduct: /products/${productId}` : ""}`,
+      ...(settings.production ? {
+        reply_to: email,
+        ...catalogNotice(email, sourcePath, productId),
+      } : {
+        subject: "[Sureay staging] Catalog download",
+        text: `Catalog download lead\nEmail: ${email}${productId ? `\nProduct: /products/${productId}` : ""}`,
+      }),
     }),
   });
   if (!response.ok) throw new Error(`Catalog notification returned ${response.status}.`);
@@ -78,7 +84,8 @@ export async function handleCatalogDownload(request, env, ctx) {
   const id = crypto.randomUUID();
   await db.prepare("INSERT INTO staging_catalog_downloads (id,email,product_id,ip_address) VALUES (?,?,?,?)")
     .bind(id, email, productId ?? null, ip).run();
-  ctx.waitUntil(notifySales(env, id, email, productId).catch(() => {
+  const { sourcePath } = submissionSource(request, body.sourcePath);
+  ctx.waitUntil(notifySales(env, id, email, productId, sourcePath).catch(() => {
     console.warn("Catalog download notification could not be delivered.");
   }));
   return Response.json({ success: true });
