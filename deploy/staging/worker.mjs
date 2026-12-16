@@ -136,6 +136,7 @@ async function attachment(form) {
   if (typeof file === "string" || !file.size) throw new FormError("Invalid attachment.");
   if (file.size > MAX_FILE_BYTES) throw new FormError("Attachment exceeds 15 MiB.", 413);
   const name = file.name.split(/[\\/]/).pop();
+  // eslint-disable-next-line no-control-regex -- Reject control characters in uploaded filenames.
   if (!name || name.length > 255 || /[\u0000-\u001f\u007f]/.test(name)) {
     throw new FormError("Invalid filename.");
   }

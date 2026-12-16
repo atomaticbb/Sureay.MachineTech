@@ -3,6 +3,7 @@ import { inquiryEntry } from "../../shared/inquiry-entry.ts";
 // Never retain a URL query, campaign parameters, userinfo or a foreign origin.
 // Public Sureay routes use ASCII slugs; malformed attribution must not block a lead.
 function pagePath(value, origin, allowPath) {
+  // eslint-disable-next-line no-control-regex -- Reject control characters in source URLs.
   if (typeof value !== "string" || /[\u0000-\u001f\u007f\\]/.test(value)) return "";
   const bare = value.split(/[?#]/, 1)[0];
   if (!bare || bare.length > 512) return "";

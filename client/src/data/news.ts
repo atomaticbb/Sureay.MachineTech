@@ -3,6 +3,7 @@
  * Single source of truth for all news/dispatch articles.
  */
 
+import { industrialBladeCatalogArticle } from "./industrialBladeCatalogArticle";
 import { industrialBladeManufacturersArticle } from "./industrialBladeManufacturersArticle";
 import { mixerLinerMaterialArticle } from "./mixerLinerMaterialArticle";
 import { sicomaPolandShipmentArticle } from "./sicomaPolandShipmentArticle";
@@ -60,6 +61,7 @@ export interface DispatchArticle {
   title: string;
   excerpt: string;
   image: string;
+  imageLayout?: "catalog";
   imageSrcSet?: string;
   imageAlt?: string;
   imageWidth?: number;
@@ -149,6 +151,7 @@ function sortDispatchesByDate(
 // ── Data ──────────────────────────────────────────────────────────────────────
 
 export const ALL_DISPATCHES: DispatchArticle[] = [
+  industrialBladeCatalogArticle,
   wearPartsLaunchArticle,
   industrialBladeManufacturersArticle,
   sicomaPolandShipmentArticle,
@@ -8347,6 +8350,7 @@ export const ALL_DISPATCHES: DispatchArticle[] = [
 export const SORTED_DISPATCHES = sortDispatchesByDate(ALL_DISPATCHES);
 
 const DISPATCH_AUTHOR_BY_ID: Record<string, DispatchAuthor> = {
+  [industrialBladeCatalogArticle.id]: "lynn",
   [wearPartsLaunchArticle.id]: "Amelia",
   [industrialBladeManufacturersArticle.id]: "Eric",
   [sicomaPolandShipmentArticle.id]: "lynn",

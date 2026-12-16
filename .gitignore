@@ -110,8 +110,9 @@ tmpclaude-*-cwd
 # (~75 MB), which must never reach the repo or the Docker build context.
 .claude/
 
-# Generated PDF catalogs (copied into public/ by generate-catalogs.ts)
-client/public/catalogs/
+# Only the complete catalog is supplied as a finished PDF.
+client/public/catalogs/*
+!client/public/catalogs/sureay-complete-product-catalog.pdf
 
 # Mixer wear-part image staging — raw placeholder downloads from crawl_mixer_images.py.
 # Only the converted webp under client/public/images/mixer-parts/ is committed.

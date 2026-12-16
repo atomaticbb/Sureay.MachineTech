@@ -531,25 +531,18 @@ export default function Navbar() {
         <div className="home-content hidden max-w-[1536px] xl:block mx-auto px-6 sm:px-8 xl:max-2xl:px-5">
           <div className="flex items-center justify-between gap-4 xl:max-2xl:gap-2 h-[74px]">
             {/* ── Logo ──────────────────────────────────────────────────── */}
-            <Link href="/" className="xl:shrink-0 xl:whitespace-nowrap">
-              <div className="flex items-center gap-1 cursor-pointer group">
-                <img
-                  src="/sureay.svg"
-                  alt="Sureay Logo"
-                  className="w-16 h-16 xl:max-2xl:size-12 transition-transform duration-200 group-hover:scale-105"
-                  width={64}
-                  height={64}
-                />
-                <span className="font-black text-[16px] tracking-[0.12em] text-[#001f4d]  leading-none">
-                  SUREAY
-                  <span
-                    className={lang === "en" ? undefined : "xl:max-2xl:sr-only"}
-                  >
-                    {" "}
-                    MACHINERY
-                  </span>
-                </span>
-              </div>
+            <Link
+              href="/"
+              aria-label={`SUREAY · ${t("nav.home")}`}
+              className="-ms-2.5 flex min-h-11 w-[180px] min-w-36 items-center"
+            >
+              <img
+                src="/sureay-wordmark.svg"
+                alt="SUREAY"
+                className="h-auto w-full transition-transform duration-200 motion-safe:hover:scale-105"
+                width={252}
+                height={80}
+              />
             </Link>
 
             {/* ── Desktop nav ────────────────────────────────────────────── */}
@@ -617,7 +610,9 @@ export default function Navbar() {
                       }
                     }}
                   >
-                    {t("nav.mixerWearParts")}
+                    <span className="text-balance whitespace-normal leading-tight">
+                      {t("nav.mixerWearParts")}
+                    </span>
                     <ChevronDown
                       className={`w-3 h-3 shrink-0 transition-transform duration-200 ${mixerOpen ? "rotate-180" : ""}`}
                       strokeWidth={2.5}

@@ -16,13 +16,11 @@ import {
 import { COMPLETE_CATALOG_FILENAME } from "../client/src/lib/catalogPdf.ts";
 import { PUBLISHED_LANG_PREFIXES } from "../client/src/lib/i18n.ts";
 import { SECTOR_CONFIG } from "./catalog/constants.ts";
-import {
-  buildCatalogHtml,
-  buildFullCatalogHtml,
-} from "./catalog/html-builder.ts";
+import { buildCatalogHtml } from "./catalog/html-builder.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const publicDir = path.join(root, "client/public");
+const publicCatalogs = path.join(publicDir, "catalogs");
 const logo = path.join(publicDir, "sureay-logo.svg");
 const isDev = process.argv.includes("--dev");
 const outputDir = path.join(
@@ -78,7 +76,8 @@ async function main() {
     );
   }
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "sureay-catalogs-"));
-  const files: string[] = [];
+  // The complete catalog is the approved PDF. Only industry booklets are rendered.
+  const files = [path.join(publicCatalogs, COMPLETE_CATALOG_FILENAME)];
   try {
     const browser = await puppeteer.launch({
       headless: "shell",
@@ -90,34 +89,29 @@ async function main() {
       ],
     });
     try {
-      const save = async (filename: string, html: string) => {
-        await render(browser, html, path.join(temporary, filename));
-        files.push(filename);
-      };
       for (const sector of sectors) {
         const config = SECTOR_CONFIG[sector];
         const selected = getIndustryBlades(products, sector);
         if (!selected.length) throw new Error(`Empty catalog: ${sector}`);
-        await save(
-          config.filename,
-          await buildCatalogHtml(selected, config, publicDir, logo)
-        );
+        const file = path.join(temporary, config.filename);
+        const html = await buildCatalogHtml(selected, config, publicDir, logo);
+        await render(browser, html, file);
+        files.push(file);
       }
-      await save(
-        COMPLETE_CATALOG_FILENAME,
-        await buildFullCatalogHtml(products, publicDir, logo)
-      );
     } finally {
       await browser.close();
     }
-    for (const directory of [outputDir, path.join(publicDir, "catalogs")]) {
-      for (const file of files) {
-        publish(path.join(temporary, file), path.join(directory, file));
+    for (const directory of [outputDir, publicCatalogs]) {
+      for (const source of files) {
+        const target = path.join(directory, path.basename(source));
+        if (target !== source) publish(source, target);
       }
       // A previous build may have copied language-specific PDFs into this directory.
       for (const prefix of PUBLISHED_LANG_PREFIXES) {
-        for (const file of files) {
-          fs.rmSync(path.join(directory, prefix, file), { force: true });
+        for (const source of files) {
+          fs.rmSync(path.join(directory, prefix, path.basename(source)), {
+            force: true,
+          });
         }
       }
     }

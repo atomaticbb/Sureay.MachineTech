@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-control-regex -- Reject control characters in mailbox settings.
 const controls = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u;
 const localPart = /^[a-z0-9!#$%&'*+/=?^_`{|}~.-]+$/i;
 const domainLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;

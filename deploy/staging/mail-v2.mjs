@@ -56,6 +56,7 @@ ${rows.map(([key, value, href]) => `<tr>
 }
 
 function singleLine(value) {
+  // eslint-disable-next-line no-control-regex -- Keep customer fields on a single line in email.
   return value?.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").trim();
 }
 

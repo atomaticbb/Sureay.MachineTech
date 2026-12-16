@@ -44,7 +44,7 @@ function renderInlineLinks(text: string): React.ReactNode {
   return parts.map((part, i) => {
     const match = part.match(INLINE_LINK);
     if (match) {
-      if (/^https?:\/\//.test(match[2])) {
+      if (/^(?:https?:\/\/|mailto:|tel:)/.test(match[2])) {
         return (
           <a
             key={i}
@@ -161,6 +161,7 @@ export default function NewsDetail() {
 
   const articlePath = `/news/${article.id}`;
   const articleHeading = formatHeadingCase(article.title);
+  const isCatalog = article.imageLayout === "catalog";
   const breadcrumbs = [
     { label: t("nav.home"), href: "/" },
     { label: t("nav.news"), href: "/news" },
@@ -252,7 +253,9 @@ export default function NewsDetail() {
         ══════════════════════════════════════════════════════════════════ */}
         <section className="bg-white border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10 lg:py-14">
-            <div className="grid lg:grid-cols-[1fr_460px] gap-10 lg:gap-14 items-start">
+            <div
+              className={`grid lg:grid-cols-[1fr_460px] gap-10 lg:gap-14 ${isCatalog ? "items-center" : "items-start"}`}
+            >
               {/* Left: Title + meta */}
               <div>
                 {/* Tag + date + read time */}
@@ -359,7 +362,9 @@ export default function NewsDetail() {
               </div>
 
               {/* Right: Hero image */}
-              <div className="overflow-hidden bg-slate-100 border border-slate-200 print:break-inside-avoid">
+              <div
+                className={`overflow-hidden bg-slate-100 border border-slate-200 print:break-inside-avoid ${isCatalog ? "mx-auto w-full max-w-[400px]" : ""}`}
+              >
                 <img
                   src={article.image}
                   {...(article.id ===
@@ -369,10 +374,12 @@ export default function NewsDetail() {
                   })}
                   {...(article.imageSrcSet && {
                     srcSet: article.imageSrcSet,
-                    sizes: "(min-width: 1024px) 458px, calc(100vw - 50px)",
+                    sizes: isCatalog
+                      ? "min(398px, calc(100vw - 50px))"
+                      : "(min-width: 1024px) 458px, calc(100vw - 50px)",
                   })}
                   alt={article.imageAlt ?? formatHeadingCase(article.title)}
-                  className="w-full aspect-[4/3] lg:aspect-auto lg:h-[420px] object-cover print:h-auto print:max-h-[240px] print:object-contain"
+                  className={`w-full print:h-auto print:max-h-[240px] print:object-contain ${isCatalog ? "h-auto" : "aspect-[4/3] lg:aspect-auto lg:h-[420px] object-cover"}`}
                   width={article.imageWidth ?? 920}
                   height={article.imageHeight ?? 690}
                   loading="eager"
@@ -452,7 +459,7 @@ export default function NewsDetail() {
                             {String(si + 1).padStart(2, "0")}
                           </span>
                           <span className="group-hover:font-semibold">
-                            {s.label}
+                            {isCatalog ? s.label.replace(/^\d+\.\s+/, "") : s.label}
                           </span>
                         </a>
                       ))}
@@ -636,8 +643,12 @@ export default function NewsDetail() {
                                 : undefined
                             }
                             alt={alt}
-                            className="w-full max-h-[400px] object-contain bg-slate-50"
-                            loading="eager"
+                            className={
+                              isCatalog
+                                ? "w-full h-auto"
+                                : "w-full max-h-[400px] object-contain bg-slate-50"
+                            }
+                            loading={isCatalog ? "lazy" : "eager"}
                             fetchPriority="low"
                             decoding="async"
                             width={block.imageWidth ?? 1200}
@@ -645,7 +656,7 @@ export default function NewsDetail() {
                           />
                           <figcaption className="border-t border-slate-200 bg-[#f8fafc] px-5 py-3 flex items-center gap-3">
                             <span className="font-mono text-[12px] text-[#001f4d] tracking-[0.18em] font-bold flex-shrink-0">
-                              Fig. {figIdx}
+                              {isCatalog ? "Page" : "Fig."} {figIdx}
                             </span>
                             <span className="w-px h-3 bg-slate-300 flex-shrink-0" />
                             <span className="font-mono text-[12px] text-muted-foreground tracking-widest">

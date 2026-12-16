@@ -92,6 +92,7 @@ export async function downloadAttachment(env, id) {
   if (!row?.attachment_name) return Response.json({ success: false, message: "No saved attachment." }, { status: 404 });
   try {
     const body = await restoreAttachment(env.INQUIRY_DB, row);
+    // eslint-disable-next-line no-control-regex -- Strip control characters from download filenames.
     const filename = row.attachment_name.replace(/[\\/\u0000-\u001f\u007f]/g, "_");
     const encoded = encodeURIComponent(filename).replace(/['()*]/g, c => "%" + c.charCodeAt(0).toString(16));
     return new Response(body, { headers: {

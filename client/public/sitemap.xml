@@ -8203,9 +8203,15 @@
   <!-- News (English only — no multilingual variants) -->
   <url>
     <loc>https://sureay.com/news</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://sureay.com/news/industrial-blades-product-catalog-overview</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://sureay.com/news/launch-of-sureaywearparts-com-mixing-plant-wear-parts</loc>

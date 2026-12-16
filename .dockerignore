@@ -35,4 +35,5 @@ COOLIFY-DEPLOYMENT.md
 
 qa-results/
 .catalogs-dev/
-client/public/catalogs/
+client/public/catalogs/*
+!client/public/catalogs/sureay-complete-product-catalog.pdf

@@ -60,7 +60,7 @@ export default function LanguageSwitcher({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
-  const { label: currentLabel, Flag: CurrentFlag } = LANG_META[currentLang];
+  const currentLabel = LANG_META[currentLang].label;
 
   // The canonical path stripped of any language prefix. Computed once per
   // render from the live URL — Puppeteer prerender visits each route as a
@@ -85,24 +85,24 @@ export default function LanguageSwitcher({
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
+  const currentLanguage = (
+    <>
+      <Globe
+        aria-hidden="true"
+        className="size-[18px] shrink-0"
+        strokeWidth={1.6}
+      />
+      <span lang={currentLang} translate="no">
+        {currentLabel}
+      </span>
+    </>
+  );
+
   if (variant === "mobile") {
     const suffix =
       typeof window === "undefined"
         ? ""
         : window.location.search + window.location.hash;
-    const currentLanguage = (
-      <>
-        <Globe
-          aria-hidden="true"
-          className="size-[18px] shrink-0"
-          strokeWidth={1.6}
-        />
-        <span lang={currentLang} translate="no">
-          {currentLabel}
-        </span>
-      </>
-    );
-
     return (
       <div
         ref={rootRef}
@@ -191,13 +191,12 @@ export default function LanguageSwitcher({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={t("common.chooseLanguage")}
-        className={`flex items-center gap-1.5 px-2 py-1 transition-colors cursor-pointer ${
+        className={`flex items-center gap-1.5 px-2 py-1 text-[16px] font-medium transition-colors cursor-pointer ${
           open ? "text-[#003366]" : "text-muted-foreground hover:text-[#003366]"
         }`}
         onClick={() => setOpen(v => !v)}
       >
-        <CurrentFlag className="w-5 h-auto flex-shrink-0" />
-        <span className="text-[16px] font-medium">{currentLabel}</span>
+        {currentLanguage}
         <ChevronDown
           className={`w-3 h-3 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
           strokeWidth={2.5}

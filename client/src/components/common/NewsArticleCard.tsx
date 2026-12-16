@@ -18,11 +18,14 @@ export default function NewsArticleCard({
 }) {
   const { t, lang } = useTranslation();
   const Heading = variant === "listing" ? "h2" : "h3";
+  const isCatalog = article.imageLayout === "catalog";
 
   return (
     <Link href={`/news/${article.id}`} asChild>
       <a lang="en" dir="ltr" aria-label={variant === "home" ? article.title : undefined} className="group flex h-full min-w-0 flex-col border border-[#E5E9EF] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-[transform,translate,box-shadow,border-color] duration-300 ease-[cubic-bezier(.2,.6,.2,1)] md:pointer-fine:hover:border-[#CBD5E1] md:pointer-fine:hover:shadow-[0_12px_28px_rgba(16,24,40,0.10)] md:pointer-fine:motion-safe:hover:-translate-y-1">
-        <div className="aspect-video overflow-hidden border-b border-slate-200 bg-slate-100">
+        <div
+          className={`aspect-video overflow-hidden border-b border-slate-200 ${isCatalog ? "bg-white px-[5%]" : "bg-slate-100"}`}
+        >
           <img
             src={article.image}
             {...(article.imageSrcSet && {
@@ -33,6 +36,7 @@ export default function NewsArticleCard({
             })}
             {...responsiveImage}
             alt={article.imageAlt ?? article.title}
+            style={isCatalog ? { objectPosition: "center 87.5%" } : undefined}
             loading="lazy"
             decoding="async"
             className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-[cubic-bezier(.2,.6,.2,1)] md:pointer-fine:motion-safe:group-hover:scale-[1.04]"

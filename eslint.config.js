@@ -51,6 +51,36 @@ export default [
     },
   },
   {
+    files: ["deploy/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        AbortSignal: "readonly",
+        File: "readonly",
+        FormData: "readonly",
+        Headers: "readonly",
+        Request: "readonly",
+        Response: "readonly",
+        TextDecoder: "readonly",
+        TextEncoder: "readonly",
+        TransformStream: "readonly",
+        atob: "readonly",
+        btoa: "readonly",
+        crypto: "readonly",
+      },
+    },
+  },
+  {
+    // Browser globals inside the Puppeteer page callbacks.
+    files: ["deploy/staging/verify-business-local.mjs"],
+    languageOptions: {
+      globals: {
+        document: "readonly",
+        localStorage: "readonly",
+        window: "readonly",
+      },
+    },
+  },
+  {
     files: ["**/*.{ts,tsx}"],
     languageOptions: {
       parser: tsParser,

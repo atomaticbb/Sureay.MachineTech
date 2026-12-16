@@ -31,18 +31,16 @@ function BrandAndQuote({ onNavigate }: { onNavigate?: () => void }) {
       <Link
         href="/"
         onClick={onNavigate}
-        className="me-auto flex min-h-11 shrink-0 items-center gap-2"
-        aria-label={`Sureay Machinery · ${t("nav.home")}`}
+        className="-ms-2 me-auto flex min-h-11 w-[34vw] max-w-[180px] shrink-0 items-center min-[360px]:w-[36vw] sm:-ms-2.5"
+        aria-label={`SUREAY · ${t("nav.home")}`}
       >
-        <img src="/sureay-logo.svg" alt="" width={38} height={38} />
-        <span dir="ltr" className="flex flex-col items-start text-navy">
-          <span className="text-[19px] font-bold leading-none tracking-[0.025em]">
-            SUREAY
-          </span>
-          <span className="mt-1 text-[9px] font-semibold leading-none tracking-[0.16em]">
-            MACHINERY
-          </span>
-        </span>
+        <img
+          src="/sureay-wordmark.svg"
+          alt="SUREAY"
+          className="h-auto w-full"
+          width={252}
+          height={80}
+        />
       </Link>
       <Link
         href="/contact"
