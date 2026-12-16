@@ -112,7 +112,11 @@ export default function BladeHero({ blade, heroSpecs, breadcrumbs }: BladeHeroPr
       const res = await fetch("/api/catalog-download", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, productId: blade.id }),
+        body: JSON.stringify({
+          email,
+          productId: blade.id,
+          sourcePath: window.location.pathname,
+        }),
       });
 
       if (!res.ok) throw new Error();

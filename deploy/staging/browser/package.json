@@ -1,0 +1,7 @@
+{
+  "name": "sureay-staging-browser",
+  "private": true,
+  "dependencies": {
+    "@sparticuz/chromium": "147.0.2"
+  }
+}

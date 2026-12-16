@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import Footer from "@/components/layout/Footer";
 import Navbar from "@/components/layout/Navbar";
 import InquiryForm from "@/components/common/InquiryForm";
+import { createInquirySubmission } from "@/api/contact";
 import SEO from "@/components/common/SEO";
 import { toast } from "sonner";
 import { gtagEvent, trackLead } from "@/lib/gtag";
@@ -50,6 +51,7 @@ export default function Contact() {
   const [attachment, setAttachment] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
+  const [submitInquiry] = useState(createInquirySubmission);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -107,58 +109,33 @@ export default function Contact() {
     setIsSubmitting(true);
 
     try {
-      const fd = new FormData();
-      fd.append("name", formData.name);
-      fd.append("email", formData.email);
-      fd.append("message", formData.message);
-      fd.append("inquiryType", formData.inquiryType);
-      if (formData.phone) fd.append("phone", formData.phone);
-      if (formData.company) fd.append("company", formData.company);
-      if (attachment) fd.append("attachment", attachment, attachment.name);
-
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        body: fd,
-      });
-
-      const data = await response.json();
-
-      if (response.ok && data.success) {
-        if (data.data?.emailSent === false) {
-          toast.warning(data.message || t("contact.form.savedOnly.body"));
-        } else {
-          toast.success(t("contactPage.toast.success"));
-        }
-        trackLead(
-          { email: formData.email, phone: formData.phone },
-          {
-            event_category: "contact_form",
-            inquiry_type: formData.inquiryType,
-          }
-        );
-        setFormData({
-          inquiryType: "Industrial Blade",
-          name: "",
-          email: "",
-          phone: "",
-          company: "",
-          message: "",
-        });
-        setAttachment(null);
+      const data = await submitInquiry(formData, attachment);
+      if (data.data?.deliveryStatus === "queued") {
+        toast.success(t("contact.form.savedOnly.title"));
+      } else if (data.data?.emailSent === false) {
+        toast.warning(t("contact.form.savedOnly.body"));
       } else {
-        if (data.errors && Array.isArray(data.errors)) {
-          data.errors.forEach((error: { message?: string }) => {
-            toast.error(
-              error.message || t("contactPage.toast.validationError")
-            );
-          });
-        } else {
-          toast.error(data.message || t("contactPage.toast.failure"));
-        }
+        toast.success(t("contactPage.toast.success"));
       }
+      trackLead(
+        { email: formData.email, phone: formData.phone },
+        { event_category: "contact_form", inquiry_type: formData.inquiryType }
+      );
+      setFormData({
+        inquiryType: "Industrial Blade",
+        name: "",
+        email: "",
+        phone: "",
+        company: "",
+        message: "",
+      });
+      setAttachment(null);
     } catch (error) {
-      console.error("Error submitting form:", error);
-      toast.error(t("contactPage.toast.unexpectedError"));
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : t("contactPage.toast.failure")
+      );
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
@@ -218,7 +195,7 @@ export default function Contact() {
                 eventCategory="contact_form"
               />
             ) : (
-              <form className="space-y-4" onSubmit={handleSubmit}>
+              <form className="space-y-4" onSubmit={handleSubmit} aria-busy={isSubmitting}>
               {/* Inquiry Type Tiles */}
               <div>
                 <p className="font-bold text-[12px] tracking-widest text-muted-foreground  mb-3">
@@ -258,6 +235,7 @@ export default function Contact() {
                   </label>
                   <input
                     id="name"
+                    maxLength={50}
                     type="text"
                     placeholder={t("contactPage.form.namePlaceholder")}
                     value={formData.name}
@@ -275,6 +253,7 @@ export default function Contact() {
                   </label>
                   <input
                     id="email"
+                    maxLength={254}
                     type="email"
                     placeholder={t("contactPage.form.emailPlaceholder")}
                     value={formData.email}
@@ -296,6 +275,7 @@ export default function Contact() {
                   </label>
                   <input
                     id="company"
+                    maxLength={100}
                     type="text"
                     placeholder={t("contactPage.form.companyPlaceholder")}
                     value={formData.company}
@@ -312,6 +292,7 @@ export default function Contact() {
                   </label>
                   <input
                     id="phone"
+                    maxLength={100}
                     type="tel"
                     placeholder={t("contactPage.form.phonePlaceholder")}
                     value={formData.phone}
@@ -331,6 +312,7 @@ export default function Contact() {
                 </label>
                 <textarea
                   id="message"
+                  maxLength={1000}
                   rows={3}
                   placeholder={t("contactPage.form.messagePlaceholder")}
                   value={formData.message}

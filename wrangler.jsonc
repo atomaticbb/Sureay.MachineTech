@@ -1,0 +1,32 @@
+{
+  "name": "sureay-staging",
+  "main": "deploy/staging/worker.mjs",
+  "compatibility_date": "2026-11-23",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "assets": {
+    "directory": "dist/public",
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "none",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "INQUIRY_DB",
+      "database_name": "sureay-staging-inquiries",
+      "database_id": "bd7a5154-e80b-4bd6-8239-d0e2c1cdb361"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "INQUIRY_RATE_LIMIT",
+      "namespace_id": "1907326701",
+      "simple": {
+        "limit": 3,
+        "period": 60
+      }
+    }
+  ]
+}

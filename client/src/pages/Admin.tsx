@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, memo } from "react";
+import { useState, useEffect, useCallback, useRef, memo } from "react";
 import { useLocation } from "wouter";
 import SEO from "@/components/common/SEO";
 import { cn } from "@/lib/utils";
@@ -56,6 +56,17 @@ interface FollowUp {
   createdAt: string;
 }
 
+interface Delivery {
+  kind: "sales" | "receipt";
+  state: "pending" | "sending" | "accepted" | "failed";
+  canRetry: boolean;
+  needsReview?: boolean;
+}
+
+const deliveryLabels = {
+  pending: "待发送", sending: "发送中", accepted: "邮件服务已接收", failed: "发送未确认",
+};
+
 interface Contact {
   id: string;
   name: string;
@@ -66,6 +77,9 @@ interface Contact {
   inquiryType?: string;
   attachmentName?: string;
   attachmentSize?: number;
+  attachmentRecoverable?: boolean;
+  deliveries?: Delivery[];
+  productName?: string;
   status: ContactStatus;
   createdAt: string;
   updatedAt: string;
@@ -74,7 +88,7 @@ interface Contact {
 
 interface Statistics {
   contacts: { total: number; pending: number };
-  analytics: { pageViews: number; uniqueVisitors: number };
+  analytics: { pageViews: number; uniqueVisitors: number; collectionEnabled?: boolean };
   popularPages: Array<{ page: string | null; views: number }>;
 }
 
@@ -136,7 +150,8 @@ function exportToCSV(contacts: Contact[]) {
 
   const esc = (v: string | undefined | null): string => {
     if (v == null || v === "") return '""';
-    return `"${String(v).replace(/"/g, '""')}"`;
+    const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(v) ? "'" + v : v;
+    return `"${safe.replace(/"/g, '""')}"`;
   };
 
   const headers = [
@@ -200,7 +215,7 @@ const ContactRow = memo(function ContactRow({
       {/* Row 1: name + status */}
       <div className="flex items-center justify-between gap-2 mb-0.5">
         <span className="font-bold text-sm truncate leading-tight">
-          {contact.name}
+          {contact.name || contact.email}
         </span>
         <span
           className={cn(
@@ -318,10 +333,12 @@ function DetailView({
   onBack,
   onStatusChange,
   onFollowUpAdded,
+  refreshContact,
 }: {
   contact: Contact;
   onBack: () => void;
-  onStatusChange: (id: string, status: string) => Promise<void>;
+  refreshContact: (id: string) => Promise<void>;
+  onStatusChange: (id: string, status: ContactStatus) => Promise<void>;
   onFollowUpAdded: (
     id: string,
     content: string,
@@ -333,6 +350,29 @@ function DetailView({
   const [fuType, setFuType] = useState<FollowUpType>("Internal");
   const [fuStatus, setFuStatus] = useState<string>("—");
   const [submitting, setSubmitting] = useState(false);
+
+  const [mailAction, setMailAction] = useState<Delivery["kind"] | "refresh" | null>(null);
+
+  async function updateMail(kind?: Delivery["kind"]) {
+    setMailAction(kind ?? "refresh");
+    try {
+      if (kind) {
+        const response = await fetch(
+          `/api/admin/contacts/${encodeURIComponent(contact.id)}/deliveries/${kind}/retry`,
+          { method: "POST", credentials: "include" }
+        );
+        const result = await response.json();
+        if (result.success) toast.success("邮件服务已接收");
+        else if (response.status === 202) toast.info("邮件正在发送");
+        else toast.error(result.message ?? "补发失败");
+      }
+      await refreshContact(contact.id);
+    } catch {
+      toast.error("未能确认邮件状态，请刷新后查看");
+    } finally {
+      setMailAction(null);
+    }
+  }
 
   // Reset form when contact changes
   useEffect(() => {
@@ -382,7 +422,7 @@ function DetailView({
             </button>
             <div className="min-w-0">
               <h2 className="text-xl font-black tracking-tight truncate leading-tight">
-                {contact.name}
+                {contact.name || contact.email}
               </h2>
               {contact.company && (
                 <p className="text-sm text-primary-foreground/70 font-mono mt-0.5 truncate">
@@ -456,6 +496,7 @@ function DetailView({
             <p className="text-[12px] font-black tracking-[0.25em] text-muted-foreground  mb-3">
               询盘内容
             </p>
+            {contact.productName && <p className="mb-2 text-sm">产品：{contact.productName}</p>}
             <div className="border-l-4 border-primary bg-muted/30 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
               {contact.message}
             </div>
@@ -482,9 +523,14 @@ function DetailView({
                       {contact.attachmentSize ? " · " : ""}
                       {contact.attachmentName.split(".").pop()?.toUpperCase()}
                     </p>
-                    <p className="text-[12px] text-muted-foreground mt-1.5 leading-snug">
-                      已通过邮件发送 · 不存储于服务器
-                    </p>
+                    {contact.attachmentRecoverable ? (
+                      <a className="inline-flex items-center gap-1 mt-2 text-sm underline"
+                        href={`/api/admin/contacts/${encodeURIComponent(contact.id)}/attachment`} download>
+                        <Download className="h-4 w-4" /> 下载原附件
+                      </a>
+                    ) : (
+                      <p className="text-xs text-muted-foreground mt-1.5">仅有附件记录，可查看对应邮件。</p>
+                    )}
                   </div>
                 </div>
               </section>
@@ -492,6 +538,27 @@ function DetailView({
           )}
 
           <Separator />
+
+          {Boolean(contact.deliveries?.length) && (
+            <section>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold">邮件发送记录</h3>
+                <Button variant="ghost" size="sm" disabled={mailAction !== null} onClick={() => updateMail()}>
+                  刷新状态
+                </Button>
+              </div>
+              {contact.deliveries?.map(delivery => (
+                <div key={delivery.kind} className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <span>{delivery.kind === "sales" ? "销售通知" : "客户回执"} · {delivery.needsReview ? "需核对邮件服务商投递记录" : deliveryLabels[delivery.state]}</span>
+                  {delivery.canRetry && (
+                    <Button variant="outline" size="sm" disabled={mailAction !== null} onClick={() => updateMail(delivery.kind)}>
+                      {mailAction === delivery.kind ? "正在发送…" : "补发这封邮件"}
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
 
           {/* ── 跟进时间轴（最新在上）── */}
           <section>
@@ -649,6 +716,10 @@ export default function Admin() {
     }[]
   >([]);
   const [statistics, setStatistics] = useState<Statistics | null>(null);
+  const statisticsRequest = useRef(0);
+  const [logsCollectionEnabled, setLogsCollectionEnabled] = useState<boolean>();
+  const trafficDisabled =
+    statistics?.analytics.collectionEnabled === false || logsCollectionEnabled === false;
 
   // UI state
   const [loading, setLoading] = useState(false);
@@ -664,12 +735,13 @@ export default function Admin() {
   // ── Fetchers ────────────────────────────────────────────────────────────────
 
   const fetchStatistics = useCallback(async () => {
+    const request = ++statisticsRequest.current;
     try {
       const res = await fetch("/api/admin/statistics?days=7", {
         credentials: "include",
       });
       const data = await res.json();
-      if (data.success) setStatistics(data.data);
+      if (data.success && request === statisticsRequest.current) setStatistics(data.data);
     } catch {
       /* non-fatal */
     }
@@ -723,7 +795,10 @@ export default function Admin() {
         credentials: "include",
       });
       const data = await res.json();
-      if (data.success) setAnalytics(data.data.analytics);
+      if (data.success) {
+        setAnalytics(data.data.analytics);
+        setLogsCollectionEnabled(data.data.collectionEnabled);
+      }
     } catch {
       toast.error("流量数据加载失败");
     } finally {
@@ -731,7 +806,7 @@ export default function Admin() {
     }
   }, []);
 
-  const handleStatusChange = useCallback(async (id: string, status: string) => {
+  const handleStatusChange = useCallback(async (id: string, status: ContactStatus) => {
     try {
       const res = await fetch(`/api/admin/contacts/${id}/status`, {
         method: "PATCH",
@@ -740,18 +815,14 @@ export default function Admin() {
         body: JSON.stringify({ status }),
       });
       const data = await res.json();
-      if (data.success) {
-        setContacts(prev =>
-          prev.map(c =>
-            c.id === id ? { ...c, status: status as ContactStatus } : c
-          )
-        );
-        toast.success("状态已更新");
-      }
+      if (!res.ok || !data.success) throw new Error("状态更新失败");
+      setContacts(prev => prev.map(c => c.id === id ? { ...c, status } : c));
+      void fetchStatistics();
+      toast.success("状态已更新");
     } catch {
       toast.error("状态更新失败");
     }
-  }, []);
+  }, [fetchStatistics]);
 
   const handleFollowUpAdded = useCallback(
     async (
@@ -782,6 +853,7 @@ export default function Admin() {
               : c
           )
         );
+        if (status) void fetchStatistics();
         toast.success("跟进记录已添加");
       } catch (err) {
         const msg = err instanceof Error ? err.message : "跟进记录添加失败";
@@ -789,8 +861,15 @@ export default function Admin() {
         throw err; // re-throw so DetailView can reset submitting state
       }
     },
-    []
+    [fetchStatistics]
   );
+
+  const refreshContact = useCallback(async (id: string) => {
+    const response = await fetch(`/api/admin/contacts/${encodeURIComponent(id)}`, { credentials: "include" });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error("无法更新询盘");
+    setContacts(previous => previous.map(contact => contact.id === id ? result.data : contact));
+  }, []);
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
@@ -848,36 +927,44 @@ export default function Admin() {
                 </span>
               </div>
 
-              <div className="w-px h-4 bg-primary-foreground/20 hidden sm:block" />
-
-              <div className="hidden sm:flex items-center gap-2 text-sm">
-                <Eye className="h-3.5 w-3.5 opacity-60" />
-                <span className="font-black">
-                  {statistics.analytics.pageViews}
+              {trafficDisabled ? (
+                <span className="hidden sm:inline text-xs text-primary-foreground/70">
+                  访问日志采集已关闭
                 </span>
-                <span className="text-primary-foreground/60 text-xs">
-                  次浏览
-                </span>
-                <span className="font-black text-emerald-400 ml-1">
-                  {statistics.analytics.uniqueVisitors}
-                </span>
-                <span className="text-primary-foreground/60 text-xs">
-                  位访客
-                </span>
-              </div>
-
-              {statistics.popularPages[0]?.page && (
+              ) : (
                 <>
-                  <div className="w-px h-4 bg-primary-foreground/20" />
-                  <div className="hidden md:flex items-center gap-2 text-sm min-w-0">
-                    <TrendingUp className="h-3.5 w-3.5 opacity-60 shrink-0" />
-                    <span className="font-mono text-xs text-primary-foreground/70 truncate max-w-[200px]">
-                      {statistics.popularPages[0].page}
+                  <div className="w-px h-4 bg-primary-foreground/20 hidden sm:block" />
+
+                  <div className="hidden sm:flex items-center gap-2 text-sm">
+                    <Eye className="h-3.5 w-3.5 opacity-60" />
+                    <span className="font-black">
+                      {statistics.analytics.pageViews}
                     </span>
-                    <span className="text-primary-foreground/60 text-xs shrink-0">
-                      热门页面
+                    <span className="text-primary-foreground/60 text-xs">
+                      次浏览
+                    </span>
+                    <span className="font-black text-emerald-400 ml-1">
+                      {statistics.analytics.uniqueVisitors}
+                    </span>
+                    <span className="text-primary-foreground/60 text-xs">
+                      位访客
                     </span>
                   </div>
+
+                  {statistics.popularPages[0]?.page && (
+                    <>
+                      <div className="w-px h-4 bg-primary-foreground/20" />
+                      <div className="hidden md:flex items-center gap-2 text-sm min-w-0">
+                        <TrendingUp className="h-3.5 w-3.5 opacity-60 shrink-0" />
+                        <span className="font-mono text-xs text-primary-foreground/70 truncate max-w-[200px]">
+                          {statistics.popularPages[0].page}
+                        </span>
+                        <span className="text-primary-foreground/60 text-xs shrink-0">
+                          热门页面
+                        </span>
+                      </div>
+                    </>
+                  )}
                 </>
               )}
             </>
@@ -1047,6 +1134,7 @@ export default function Admin() {
                     onBack={() => setSelectedId(null)}
                     onStatusChange={handleStatusChange}
                     onFollowUpAdded={handleFollowUpAdded}
+                    refreshContact={refreshContact}
                   />
                 ) : (
                   <DetailEmpty />
@@ -1077,17 +1165,18 @@ export default function Admin() {
                   </Button>
                 </div>
 
+                {(trafficDisabled || (!loading && analytics.length === 0)) && (
+                  <p className="text-muted-foreground text-sm text-center py-4">
+                    {trafficDisabled ? "当前未启用站内访问日志采集。" : "暂无访问数据"}
+                  </p>
+                )}
                 {loading ? (
                   <div className="space-y-3">
                     {Array.from({ length: 8 }).map((_, i) => (
                       <Skeleton key={i} className="h-10 w-full" />
                     ))}
                   </div>
-                ) : analytics.length === 0 ? (
-                  <p className="text-muted-foreground text-sm text-center py-12">
-                    暂无访问数据
-                  </p>
-                ) : (
+                ) : analytics.length > 0 && (
                   <div className="border border-border">
                     <Table>
                       <TableHeader>

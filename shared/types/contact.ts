@@ -13,10 +13,12 @@ export interface ContactFormData {
 export interface ContactSubmissionData {
   contactId: string;
   emailSent: boolean;
+  deliveryStatus?: "queued" | "accepted";
 }
 
 export interface ContactSubmissionResponse {
   success: boolean;
   message: string;
   data?: ContactSubmissionData;
+  errors?: { message?: string }[];
 }

@@ -1,0 +1,35 @@
+{
+  "name": "sureay-production",
+  "main": "deploy/production/worker.mjs",
+  "compatibility_date": "2026-11-23",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  // The recipient list and Resend credential are set in Cloudflare.
+  "vars": {
+    "INQUIRY_MAIL_MODE": "production",
+    "INQUIRY_FROM": "inquiry@sureay.com",
+    "INQUIRY_REPLY_TO": "lynn@sureay.com"
+  },
+  "assets": {
+    "directory": "dist/public",
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "none",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "INQUIRY_DB",
+      "database_name": "sureay-production-inquiries",
+      "database_id": "a9967c8d-f697-4801-a586-0847096236c8"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "INQUIRY_RATE_LIMIT",
+      "namespace_id": "1907326702",
+      "simple": { "limit": 3, "period": 60 }
+    }
+  ]
+}

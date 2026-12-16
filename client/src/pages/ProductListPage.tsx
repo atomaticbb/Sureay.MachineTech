@@ -204,7 +204,10 @@ export default function BladeListPage() {
       const res = await fetch("/api/catalog-download", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: catalogEmail }),
+        body: JSON.stringify({
+          email: catalogEmail,
+          sourcePath: window.location.pathname,
+        }),
       });
 
       if (!res.ok) throw new Error();

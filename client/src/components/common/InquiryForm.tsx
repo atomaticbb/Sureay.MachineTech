@@ -4,6 +4,7 @@ import type { ContactSubmissionResponse } from "@shared/types";
 import { ContactFormSchema } from "@shared/validators/contact";
 import { useTranslation } from "@/lib/useTranslation";
 import { trackLead } from "@/lib/gtag";
+import { createInquirySubmission } from "@/api/contact";
 
 const ACCEPTED_EXTENSIONS = [
   "pdf",
@@ -41,6 +42,7 @@ const FIELDS = [
     type: "email",
     autoComplete: "email",
     required: true,
+    maxLength: 254,
   },
   {
     name: "phone",
@@ -48,6 +50,7 @@ const FIELDS = [
     type: "tel",
     autoComplete: "tel",
     required: false,
+    maxLength: 100,
   },
   {
     name: "company",
@@ -72,8 +75,9 @@ export default function InquiryForm({
   formLocation = "homepage_bottom",
   eventCategory = "homepage_rfq",
 }: InquiryFormProps) {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const id = useId();
+  const [submitInquiry] = useState(createInquirySubmission);
   const fileInput = useRef<HTMLInputElement>(null);
   const submitting = useRef(false);
   const [loading, setLoading] = useState(false);
@@ -139,16 +143,8 @@ export default function InquiryForm({
     setLoading(true);
     setError("");
     setInvalidField("");
-    const body = new FormData();
-    Object.entries(values).forEach(([key, value]) => body.append(key, value));
-    if (attachment) body.append("attachment", attachment, attachment.name);
-
     try {
-      const response = await fetch("/api/contact", { method: "POST", body });
-      const data = (await response.json()) as ContactSubmissionResponse;
-      if (!response.ok || !data.success) {
-        throw new Error(t("inquiry.sendError"));
-      }
+      const data = await submitInquiry(values, attachment);
       setResult(data);
       setAttachment(null);
       trackLead(
@@ -159,8 +155,12 @@ export default function InquiryForm({
           ...(productName ? { product_name: productName } : {}),
         }
       );
-    } catch {
-      setError(t("inquiry.sendError"));
+    } catch (cause) {
+      setError(
+        lang === "en" && cause instanceof Error && cause.message
+          ? cause.message
+          : t("inquiry.sendError")
+      );
     } finally {
       submitting.current = false;
       setLoading(false);
@@ -168,7 +168,9 @@ export default function InquiryForm({
   }
 
   if (result) {
-    const emailSent = result.data?.emailSent !== false;
+    const savedOnly =
+      result.data?.emailSent === false &&
+      result.data.deliveryStatus !== "queued";
     return (
       <div
         role="status"
@@ -179,7 +181,13 @@ export default function InquiryForm({
           {t("inquiry.successTitle")}
         </h3>
         <p className="max-w-prose text-description leading-relaxed text-slate-600">
-          {emailSent ? t("inquiry.successBody") : t("inquiry.savedBody")}
+          {result.data?.deliveryStatus === "queued" && (
+            <>
+              {t("contact.form.savedOnly.eyebrow")}
+              {". "}
+            </>
+          )}
+          {savedOnly ? t("inquiry.savedBody") : t("inquiry.successBody")}
         </p>
       </div>
     );
@@ -221,7 +229,7 @@ export default function InquiryForm({
               type={field.type}
               autoComplete={field.autoComplete}
               required={field.required}
-              maxLength={"maxLength" in field ? field.maxLength : undefined}
+              maxLength={field.maxLength}
               aria-invalid={invalidField === field.name || undefined}
               aria-describedby={
                 invalidField === field.name ? `${id}-error` : undefined
